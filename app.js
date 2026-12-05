@@ -2,7 +2,7 @@
 (function () {
     "use strict";
     const L = window.Logique;
-    const VERSION_APP = "1.2.0";
+    const VERSION_APP = "1.2.1";
     const CLE_JOURS = "prestapointage.jours";
         const $ = id => document.getElementById(id);
     const maintenant = () => Math.floor(Date.now() / 1000);
@@ -98,8 +98,9 @@
     }
     const fermer = { texte: "Annuler" };
 
-    function choixActiviteHtml(nom, selection = "driving") {
-        return `<div class="choix">${L.TYPES.map(t => `<label><input type="radio" name="${nom}" value="${t}" ${t === selection ? "checked" : ""}> ${L.ICONES[t]} ${L.NOMS[t]}</label>`).join("")}</div>`;
+    function choixActiviteHtml(nom, selection = "driving", avecAucune = false) {
+        const aucune = avecAucune ? `<label><input type="radio" name="${nom}" value="" ${selection === "" ? "checked" : ""}> ▶️ Début de journée seulement (sans activité)</label>` : "";
+        return `<div class="choix">${aucune}${L.TYPES.map(t => `<label><input type="radio" name="${nom}" value="${t}" ${t === selection ? "checked" : ""}> ${L.ICONES[t]} ${L.NOMS[t]}</label>`).join("")}</div>`;
     }
     const valeurRadio = nom => document.querySelector(`input[name="${nom}"]:checked`)?.value;
 
@@ -168,12 +169,12 @@
     }
 
     $("debut-passe").addEventListener("click", () => {
-        fenetre("Commencer à une heure passée",
-            `${choixActiviteHtml("type-debut")}<label class="champ">Heure de début<input type="datetime-local" id="heure-debut" value="${versChamp(maintenant() - 600)}"></label>`,
+        fenetre("Début de journée à une heure passée",
+            `${choixActiviteHtml("type-debut", "", true)}<label class="champ">Heure de début<input type="datetime-local" id="heure-debut" value="${versChamp(maintenant() - 600)}"></label>`,
             [fermer, { texte: "Commencer", classe: "principal", action: () => {
                 const quand = depuisChamp($("heure-debut").value);
                 if (!quand || quand > maintenant()) throw new Error("L'heure doit être dans le passé.");
-                commencer(valeurRadio("type-debut"), quand);
+                commencer(valeurRadio("type-debut") || null, quand);
             } }]);
     });
 
