@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14161b">
+  <meta name="description" content="Pointage des prestations hors ligne, compagnon de PrestaBot.">
+  <title>PrestaPointage</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/icone-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete">
+    <img src="icones/icone-192.png" alt="" class="logo">
+    <div>
+      <h1>PrestaPointage</h1>
+      <p id="reseau" class="reseau">…</p>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================= Journée ======================= -->
+    <section id="vue-journee" class="vue active" aria-label="Journée">
+      <div id="sans-journee">
+        <p class="vide">Aucune journée en cours.</p>
+        <p class="aide">Choisis ta première activité pour commencer la journée :</p>
+        <div class="grille-activites" id="boutons-debut"></div>
+        <button class="secondaire large" id="debut-passe">🕓 Commencer à une heure passée</button>
+      </div>
+
+      <div id="avec-journee" hidden>
+        <div class="carte en-cours">
+          <p class="etiquette" id="jour-date"></p>
+          <p class="activite-actuelle" id="activite-actuelle"></p>
+          <p class="chrono" id="chrono-activite">0:00:00</p>
+          <p class="petit" id="amplitude"></p>
+        </div>
+        <div class="totaux" id="totaux-jour"></div>
+        <p class="aide">Touche une activité pour passer dessus maintenant :</p>
+        <div class="grille-activites" id="boutons-activites"></div>
+        <div class="rangee">
+          <button class="secondaire" id="changer-passe">🕓 Changer à une heure passée</button>
+          <button class="secondaire" id="arreter">⏸️ Arrêter l'activité</button>
+        </div>
+        <button class="danger large" id="fin-journee">🏁 Fin de journée</button>
+        <details class="creneaux-jour">
+          <summary>Détail des créneaux</summary>
+          <ol id="liste-creneaux-jour"></ol>
+        </details>
+      </div>
+    </section>
+
+    <!-- ======================= Historique ======================= -->
+    <section id="vue-historique" class="vue" aria-label="Historique">
+      <div class="rangee mois-choix">
+        <button class="secondaire" id="hist-prec" aria-label="Mois précédent">◀</button>
+        <h2 id="hist-mois"></h2>
+        <button class="secondaire" id="hist-suiv" aria-label="Mois suivant">▶</button>
+      </div>
+      <div id="hist-resume" class="totaux"></div>
+      <ul id="hist-liste" class="liste-jours"></ul>
+      <button class="secondaire large" id="ajout-jour">➕ Ajouter une journée oubliée</button>
+    </section>
+
+    <!-- ======================= Salaire ======================= -->
+    <section id="vue-salaire" class="vue" aria-label="Salaire">
+      <div class="rangee mois-choix">
+        <button class="secondaire" id="sal-prec" aria-label="Mois précédent">◀</button>
+        <h2 id="sal-mois"></h2>
+        <button class="secondaire" id="sal-suiv" aria-label="Mois suivant">▶</button>
+      </div>
+      <div id="sal-contenu"></div>
+      <p class="petit">Calcul identique à <code>/salaire</code>, mais uniquement avec les journées pointées dans l'appli.
+        Pour le mois complet (journées du bot comprises), utilise <code>/salaire</code> sur Discord une fois rentré.</p>
+    </section>
+
+    <!-- ======================= Réglages ======================= -->
+    <section id="vue-reglages" class="vue" aria-label="Réglages">
+      <div class="carte">
+        <h2>Salaire</h2>
+        <p id="bareme-actuel"></p>
+        <label class="champ">Régime
+          <select id="reg-pays">
+            <option value="BE">🇧🇪 Belgique</option>
+            <option value="LU">🇱🇺 Luxembourg</option>
+          </select>
+        </label>
+        <div class="rangee">
+          <label class="champ">Taux horaire (€)<input type="text" id="reg-horaire" inputmode="decimal" autocomplete="off"></label>
+          <label class="champ">Nuitée (€)<input type="text" id="reg-nuitee" inputmode="decimal" autocomplete="off"></label>
+        </div>
+        <label class="champ">À partir du<input type="date" id="reg-depuis"></label>
+        <button class="principal large" id="reg-enregistrer">Enregistrer</button>
+        <p class="petit">Les journées avant cette date gardent l'ancien barème, comme dans le bot.
+          Les suppléments (dimanche, nuit, heures sup, fériés) et les retenues suivent le régime choisi.</p>
+        <details>
+          <summary>Historique des barèmes</summary>
+          <ul id="reg-liste" class="liste-simple"></ul>
+          <button class="secondaire" id="reg-defaut">Remettre les valeurs du bot</button>
+        </details>
+      </div>
+      <div class="carte">
+        <h2>Sauvegarde</h2>
+        <p class="petit">Tes journées sont enregistrées uniquement sur ce téléphone. Fais une copie de temps en temps
+          (par exemple avant de changer de téléphone ou de vider le navigateur).</p>
+        <div class="rangee">
+          <button class="secondaire" id="exporter">💾 Enregistrer un fichier</button>
+          <button class="secondaire" id="importer">📂 Restaurer</button>
+        </div>
+        <input type="file" id="fichier-import" accept=".json,application/json" hidden>
+        <p id="stockage-etat" class="petit"></p>
+      </div>
+      <div class="carte">
+        <h2>Report dans le bot</h2>
+        <p id="report-etat"></p>
+        <ul id="report-liste" class="liste-simple"></ul>
+        <p class="petit">L'appli n'envoie rien au bot. Quand tu as reporté une journée dans Discord,
+          coche « Reportée dans le bot » dans son détail (onglet Historique) pour t'y retrouver.</p>
+      </div>
+      <p class="petit version">PrestaPointage <span id="version"></span></p>
+    </section>
+  </main>
+
+  <nav class="onglets">
+    <button data-vue="journee" class="actif">🚛<span>Journée</span></button>
+    <button data-vue="historique">📅<span>Historique</span></button>
+    <button data-vue="salaire">💶<span>Salaire</span></button>
+    <button data-vue="reglages">⚙️<span>Réglages</span><b id="pastille" hidden></b></button>
+  </nav>
+
+  <!-- Fenêtre générique (choix de l'heure, fin de journée, détail d'un jour…) -->
+  <dialog id="fenetre">
+    <form method="dialog" id="fenetre-form">
+      <h2 id="fenetre-titre"></h2>
+      <div id="fenetre-corps"></div>
+      <div class="rangee fin" id="fenetre-boutons"></div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="logique.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
