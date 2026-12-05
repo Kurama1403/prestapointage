@@ -2,7 +2,7 @@
 (function () {
     "use strict";
     const L = window.Logique;
-    const VERSION_APP = "1.3.1";
+    const VERSION_APP = "1.3.2";
     const CLE_JOURS = "prestapointage.jours";
         const $ = id => document.getElementById(id);
     const maintenant = () => Math.floor(Date.now() / 1000);
