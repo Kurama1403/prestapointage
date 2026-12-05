@@ -2,7 +2,7 @@
 (function () {
     "use strict";
     const L = window.Logique;
-    const VERSION_APP = "1.1.0";
+    const VERSION_APP = "1.2.0";
     const CLE_JOURS = "prestapointage.jours";
         const $ = id => document.getElementById(id);
     const maintenant = () => Math.floor(Date.now() / 1000);
@@ -124,12 +124,13 @@
             fenetre("Journée déjà terminée",
                 `<p>Une journée du ${fmtDate(date)} existe déjà (terminée à ${fmtHeure(existant.end)}).</p><p>La reprendre et y ajouter cette activité ?</p>`,
                 [fermer, { texte: "Reprendre", classe: "principal", action: () => {
-                    enregistrer(L.changerActivite(L.rouvrirJournee(existant), type, Math.max(quand, existant.end)));
+                    const rouverte = L.rouvrirJournee(existant);
+                    enregistrer(type ? L.changerActivite(rouverte, type, Math.max(quand, existant.end)) : rouverte);
                 } }]);
             return;
         }
         enregistrer(L.nouvelleJournee(quand, type));
-        toast(`${L.ICONES[type]} Journée commencée`);
+        toast(type ? `${L.ICONES[type]} Journée commencée` : "▶️ Journée commencée : choisis une activité");
     }
 
     function afficherJournee() {
@@ -537,6 +538,7 @@
     }
 
     boutonsActivites($("boutons-debut"), type => essayer(() => commencer(type, maintenant())));
+    $("debut-journee").addEventListener("click", () => essayer(() => commencer(null, maintenant())));
     $("version").textContent = VERSION_APP;
     window.addEventListener("online", rafraichir);
     window.addEventListener("offline", rafraichir);
