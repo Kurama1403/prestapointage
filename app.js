@@ -2,7 +2,7 @@
 (function () {
     "use strict";
     const L = window.Logique;
-    const VERSION_APP = "1.2.1";
+    const VERSION_APP = "1.2.2";
     const CLE_JOURS = "prestapointage.jours";
         const $ = id => document.getElementById(id);
     const maintenant = () => Math.floor(Date.now() / 1000);
@@ -550,6 +550,17 @@
     rafraichir();
 
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
-        navigator.serviceWorker.register("sw.js").catch(e => console.warn("Service worker non installé :", e));
+        // updateViaCache "none" : vérifie sw.js en ligne à chaque ouverture, sans copie du navigateur.
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+            .then(reg => reg.update())
+            .catch(e => console.warn("Service worker non installé :", e));
+        // Quand la nouvelle version prend la main, on recharge une fois pour l'afficher tout de suite.
+        let rechargee = false;
+        const dejaInstallee = Boolean(navigator.serviceWorker.controller);
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (rechargee || !dejaInstallee) return;
+            rechargee = true;
+            location.reload();
+        });
     }
 })();
