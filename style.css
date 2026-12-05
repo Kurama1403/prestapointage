@@ -147,3 +147,5 @@ input[type=datetime-local], input[type=date], input[type=time], input[type=text]
 .liste-simple li { margin: 6px 0; }
 .liste-simple .mini { margin-left: 8px; }
 .gros-bouton { font-size: 1.2rem; min-height: 64px; margin: 8px 0 4px; }
+.heure-tapee { font-size: 1.6rem !important; text-align: center; letter-spacing: 1px; }
+.apercu { margin: -4px 0 8px; min-height: 1.2em; color: var(--jaune); }

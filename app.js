@@ -2,7 +2,7 @@
 (function () {
     "use strict";
     const L = window.Logique;
-    const VERSION_APP = "1.2.2";
+    const VERSION_APP = "1.3.1";
     const CLE_JOURS = "prestapointage.jours";
         const $ = id => document.getElementById(id);
     const maintenant = () => Math.floor(Date.now() / 1000);
@@ -62,6 +62,46 @@
         return d.toISOString().slice(0, 16);
     };
     const depuisChamp = v => Math.floor(new Date(v).getTime() / 1000);
+
+    // Heure tapée au clavier : « 6 », « 630 », « 0630 », « 6:30 », « 6h30 ».
+    // C'est l'heure du téléphone, aujourd'hui ; si elle est encore à venir, c'est celle d'hier.
+    function lireHeure(texte) {
+        const m = String(texte).trim().match(/^(\d{1,2})(?:\s*[:hH.]\s*|)(\d{2})?$/);
+        if (!m) return null;
+        const h = Number(m[1]), min = Number(m[2] || 0);
+        if (h > 23 || min > 59) return null;
+        const d = new Date();
+        d.setHours(h, min, 0, 0);
+        if (d.getTime() / 1000 > maintenant() + 60) d.setDate(d.getDate() - 1);
+        return Math.floor(d.getTime() / 1000);
+    }
+    function champHeureHtml(id, titre, videMaintenant = false) {
+        return `<label class="champ">${titre}<input type="text" id="${id}" class="heure-tapee" autocomplete="off" autocapitalize="off"
+            placeholder="${videMaintenant ? "vide = maintenant" : "ex. 6h30"}" maxlength="7"></label><p class="petit apercu" id="${id}-apercu">${videMaintenant ? "Maintenant" : "&nbsp;"}</p>`;
+    }
+    function decrireInstant(t) {
+        const jour = L.dateBxl(t) === L.dateBxl(maintenant()) ? "aujourd'hui" : new Date(t * 1000).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long" });
+        return `→ ${jour} à ${fmtHeure(t)}`;
+    }
+    function brancherHeure(id, videMaintenant = false, focus = true) {
+        const champ = $(id);
+        champ.addEventListener("input", () => {
+            const vide = !champ.value.trim();
+            const t = lireHeure(champ.value);
+            $(id + "-apercu").textContent = vide ? (videMaintenant ? "Maintenant" : "") : t ? decrireInstant(t) : "Heure non reconnue (ex. 6h30, 0630 ou 6:30)";
+        });
+        if (focus) setTimeout(() => champ.focus(), 50);
+    }
+    function heureSaisie(id, videMaintenant = false) {
+        const texte = $(id).value;
+        if (!texte.trim()) {
+            if (videMaintenant) return maintenant();
+            throw new Error("Tape une heure, par exemple 6h30.");
+        }
+        const t = lireHeure(texte);
+        if (!t) throw new Error("Heure non reconnue : tape par exemple 6h30, 0630 ou 6:30.");
+        return t;
+    }
 
     function toast(texte, type = "") {
         const el = $("toast");
@@ -146,7 +186,7 @@
         $("chrono-activite").textContent = jour.active ? fmtChrono(t - jour.active.start) : "—";
         $("amplitude").textContent = `Amplitude ${fmtDuree(tot.amplitude)}`;
         $("totaux-jour").innerHTML = totauxHtml(tot);
-        boutonsActivites($("boutons-activites"), type => essayer(() => enregistrer(L.changerActivite(journeeActive(), type, maintenant()))), jour.active?.type);
+        boutonsActivites($("boutons-activites"), demanderChangement, jour.active?.type);
         $("arreter").disabled = !jour.active;
         $("liste-creneaux-jour").innerHTML = creneauxHtml(jour, false);
     }
@@ -170,23 +210,40 @@
 
     $("debut-passe").addEventListener("click", () => {
         fenetre("Début de journée à une heure passée",
-            `${choixActiviteHtml("type-debut", "", true)}<label class="champ">Heure de début<input type="datetime-local" id="heure-debut" value="${versChamp(maintenant() - 600)}"></label>`,
+            `${champHeureHtml("heure-debut", "Heure de début")}${choixActiviteHtml("type-debut", "", true)}`,
             [fermer, { texte: "Commencer", classe: "principal", action: () => {
-                const quand = depuisChamp($("heure-debut").value);
-                if (!quand || quand > maintenant()) throw new Error("L'heure doit être dans le passé.");
+                const quand = heureSaisie("heure-debut");
                 commencer(valeurRadio("type-debut") || null, quand);
             } }]);
+        brancherHeure("heure-debut");
     });
+
+    // Toucher une activité : on demande toujours si c'est maintenant ou plus tôt.
+    function demanderChangement(type) {
+        const jour = journeeActive();
+        const depuis = jour.active ? `${L.ICONES[jour.active.type]} ${L.NOMS[jour.active.type]} depuis ${fmtHeure(jour.active.start)}` : "";
+        fenetre(`${L.ICONES[type]} Passer en ${L.NOMS[type]}`,
+            `${depuis ? `<p class="petit">En cours : ${depuis}</p>` : ""}
+             ${champHeureHtml("heure-activite", "Si c'était plus tôt, tape l'heure :")}`,
+            [fermer,
+             { texte: "🕓 À cette heure", action: () => {
+                 enregistrer(L.changerActivite(journeeActive(), type, heureSaisie("heure-activite")));
+             } },
+             { texte: "▶️ Maintenant", classe: "principal", action: () => {
+                 enregistrer(L.changerActivite(journeeActive(), type, maintenant()));
+             } }]);
+        brancherHeure("heure-activite", false, false);
+    }
 
     $("changer-passe").addEventListener("click", () => {
         const jour = journeeActive();
         fenetre("Changer à une heure passée",
-            `${choixActiviteHtml("type-changer", jour.active?.type === "driving" ? "work" : "driving")}<label class="champ">Heure du changement<input type="datetime-local" id="heure-changer" value="${versChamp(maintenant() - 300)}"></label>`,
+            `${champHeureHtml("heure-changer", "Heure du changement")}${choixActiviteHtml("type-changer", jour.active?.type === "driving" ? "work" : "driving")}`,
             [fermer, { texte: "Valider", classe: "principal", action: () => {
-                const quand = depuisChamp($("heure-changer").value);
-                if (!quand || quand > maintenant()) throw new Error("L'heure doit être dans le passé.");
+                const quand = heureSaisie("heure-changer");
                 enregistrer(L.changerActivite(journeeActive(), valeurRadio("type-changer"), quand));
             } }]);
+        brancherHeure("heure-changer");
     });
 
     $("arreter").addEventListener("click", () => essayer(() => enregistrer(L.arreterActivite(journeeActive(), maintenant()))));
@@ -201,15 +258,13 @@
 
     $("fin-journee").addEventListener("click", () => {
         fenetre("Fin de journée",
-            `${choixFinHtml()}<label class="champ">Heure de fin<input type="datetime-local" id="heure-fin" value="${versChamp(maintenant())}"></label>`,
+            `${champHeureHtml("heure-fin", "Heure de fin", true)}${choixFinHtml()}`,
             [fermer, { texte: "Terminer la journée", classe: "danger", action: () => {
-                // Heure laissée telle quelle = « maintenant » à la seconde près (le champ n'affiche que les minutes).
-                const champ = $("heure-fin").value;
-                const quand = champ === versChamp(maintenant()) || champ === versChamp(maintenant() - 60) ? maintenant() : depuisChamp(champ);
-                if (!quand || quand > maintenant() + 60) throw new Error("L'heure de fin ne peut pas être dans le futur.");
+                const quand = heureSaisie("heure-fin", true);
                 enregistrer(L.terminerJournee(journeeActive(), valeurRadio("fin"), quand));
                 toast("🏁 Journée terminée et enregistrée sur le téléphone.");
             } }]);
+        brancherHeure("heure-fin", true);
     });
 
     // ------------------------------------------------------------ Onglet Historique
